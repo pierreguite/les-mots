@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Les Mots">
+<title>Les Mots</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400;1,9..40,500&display=swap" rel="stylesheet">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { height:100%; -webkit-text-size-adjust:100%; }
+  body {
+    font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
+    color: #1a1a1a; background: #fff;
+  }
+  @keyframes fadeSlide {
+    from { opacity:0; transform:translateY(10px); }
+    to { opacity:1; transform:translateY(0); }
+  }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  input::placeholder { color:#bbb; }
+
+  .app { min-height:100vh; display:flex; flex-direction:column; max-width:100vw; overflow:hidden; }
+
+  /* SETUP SCREEN */
+  .setup-screen {
+    min-height:100vh; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; padding:40px 24px;
+  }
+  .setup-title { font-size:28px; font-weight:700; margin-bottom:8px; letter-spacing:-0.5px; }
+  .setup-sub { font-size:14px; color:#888; margin-bottom:32px; text-align:center; line-height:1.5; }
+  .setup-input {
+    width:100%; max-width:400px; padding:12px 16px;
+    border:1px solid #e0e0e0; border-radius:10px;
+    font-size:15px; font-family:'DM Sans', sans-serif;
+    color:#1a1a1a; outline:none; background:#fafafa;
+    -webkit-appearance:none;
+  }
+  .setup-btn {
+    margin-top:16px; padding:12px 32px;
+    background:#1a1a1a; color:#fff; border:none; border-radius:10px;
+    font-size:15px; font-weight:600; cursor:pointer;
+    font-family:'DM Sans', sans-serif;
+  }
+  .setup-btn:disabled { background:#ccc; cursor:default; }
+  .setup-error { margin-top:12px; font-size:13px; color:#d33; }
+  .setup-hint { margin-top:24px; font-size:12px; color:#bbb; text-align:center; line-height:1.5; max-width:400px; }
+
+  /* LOADING */
+  .loading-screen {
+    min-height:100vh; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; padding:40px 20px;
+  }
+  .loading-title { font-size:28px; font-weight:700; margin-bottom:24px; letter-spacing:-0.5px; }
+  .spinner {
+    width:32px; height:32px; border:2px solid #e0e0e0; border-top-color:#1a1a1a;
+    border-radius:50%; animation:spin 0.8s linear infinite;
+  }
+  .loading-status { margin-top:20px; font-size:14px; color:#888; }
+
+  /* HEADER */
+  .header {
+    padding:14px 20px 12px; border-bottom:1px solid #eee;
+    background:rgba(255,255,255,0.97); backdrop-filter:blur(12px);
+    position:sticky; top:0; z-index:20;
+  }
+  .header-top { display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; }
+  .header-label { font-size:13px; font-weight:600; letter-spacing:4px; text-transform:uppercase; color:#999; }
+  .header-buttons { display:flex; gap:6px; }
+  .icon-btn {
+    width:36px; height:36px; border:1px solid #e8e8e8; border-radius:8px;
+    background:#fafafa; display:flex; align-items:center; justify-content:center;
+    cursor:pointer; font-size:14px; color:#666;
+  }
+  .search-input {
+    width:100%; padding:10px 14px; border:1px solid #e8e8e8; border-radius:10px;
+    background:#fafafa; font-size:16px; font-family:'DM Sans', sans-serif;
+    color:#1a1a1a; outline:none; -webkit-appearance:none;
+  }
+
+  /* ALPHABET */
+  .alphabet {
+    display:flex; flex-wrap:wrap; gap:2px; padding:8px 16px 4px;
+    justify-content:center; border-bottom:1px solid #f0f0f0;
+  }
+  .letter-btn {
+    width:30px; height:28px; border:none; border-radius:6px;
+    background:transparent; color:#999; font-size:13px; font-weight:600;
+    cursor:pointer; font-family:'DM Sans', sans-serif;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .letter-btn.active { background:#1a1a1a; color:#fff; }
+
+  /* CONTENT */
+  .content-area { flex:1; overflow:auto; -webkit-overflow-scrolling:touch; }
+  .card {
+    padding:36px 24px 48px; min-height:calc(100vh - 220px);
+    animation:fadeSlide 0.3s ease-out;
+  }
+  .mot {
+    font-size:clamp(34px, 9vw, 52px); font-weight:700; line-height:1.1;
+    text-align:center; color:#000; margin-bottom:6px; letter-spacing:-1px;
+  }
+  .counter {
+    text-align:center; font-size:12px; color:#bbb;
+    letter-spacing:1px; margin-bottom:32px; font-variant-numeric:tabular-nums;
+  }
+  .section-label {
+    font-size:11px; font-weight:600; letter-spacing:3px;
+    text-transform:uppercase; color:#bbb; margin-bottom:8px;
+  }
+  .definition { font-size:18px; line-height:1.7; color:#333; margin-bottom:32px; font-weight:400; }
+  .citation {
+    font-size:16px; line-height:1.75; color:#666;
+    font-style:italic; border-left:2px solid #ddd; padding-left:20px; margin-left:2px;
+  }
+  .empty-msg { padding:60px 24px; text-align:center; font-size:16px; color:#999; }
+
+  /* NAV */
+  .nav-bar {
+    display:flex; justify-content:space-between; align-items:center;
+    padding:12px 20px; border-top:1px solid #eee;
+    background:rgba(255,255,255,0.97); backdrop-filter:blur(12px);
+  }
+  .nav-btn {
+    padding:10px 20px; border:1px solid #e8e8e8; border-radius:10px;
+    background:#fafafa; color:#1a1a1a; font-size:14px; font-weight:500;
+    cursor:pointer; font-family:'DM Sans', sans-serif;
+  }
+  .nav-btn.disabled { background:transparent; color:#ddd; cursor:default; }
+
+  /* LIST */
+  .list-overlay {
+    position:fixed; top:0; left:0; right:0; bottom:0;
+    background:rgba(255,255,255,0.99); z-index:30;
+    display:flex; flex-direction:column;
+  }
+  .list-overlay.hidden { display:none; }
+  .list-header {
+    padding:14px 20px; border-bottom:1px solid #eee;
+    display:flex; justify-content:space-between; align-items:center;
+  }
+  .list-title { font-size:18px; font-weight:600; }
+  .list-close { width:36px; height:36px; border:none; background:none; font-size:20px; color:#999; cursor:pointer; }
+  .list-body { flex:1; overflow:auto; -webkit-overflow-scrolling:touch; }
+  .list-item { padding:13px 20px; border-bottom:1px solid #f5f5f5; cursor:pointer; }
+  .list-item-mot { font-size:17px; font-weight:600; color:#000; }
+  .list-item-def { font-size:13px; color:#999; margin-top:2px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+
+  /* STATUS */
+  .status-bar { text-align:center; padding:6px; font-size:11px; color:#ccc; border-top:1px solid #f5f5f5; }
+</style>
+</head>
+<body>
+
+<!-- SETUP SCREEN -->
+<div id="setup" class="setup-screen" style="display:none">
+  <div class="setup-title">Les Mots</div>
+  <div class="setup-sub">Pour connecter ton dictionnaire Airtable,<br>entre ton token d'API personnel.</div>
+  <input class="setup-input" type="text" id="tokenInput"
+         placeholder="patXXXXX.XXXXX…" autocomplete="off" autocorrect="off" spellcheck="false">
+  <button class="setup-btn" id="tokenBtn" onclick="saveToken()">Connexion</button>
+  <div class="setup-error" id="tokenError"></div>
+  <div class="setup-hint">
+    Tu peux créer un token sur airtable.com/create/tokens<br>
+    Accès en lecture seule sur ta base suffit.
+  </div>
+</div>
+
+<!-- LOADING -->
+<div id="loading" class="loading-screen" style="display:none">
+  <div class="loading-title">Les Mots</div>
+  <div class="spinner"></div>
+  <div class="loading-status" id="loadingStatus">Connexion…</div>
+</div>
+
+<!-- APP -->
+<div id="app" class="app" style="display:none">
+  <div class="header">
+    <div class="header-top">
+      <div class="header-label">Les Mots</div>
+      <div class="header-buttons">
+        <button class="icon-btn" onclick="doReload()" title="Actualiser">↻</button>
+        <button class="icon-btn" onclick="toggleList()" title="Liste" style="font-size:15px">☰</button>
+        <button class="icon-btn" onclick="randomWord()" title="Hasard" style="font-size:13px">✦</button>
+      </div>
+    </div>
+    <input class="search-input" type="text" placeholder="Rechercher…"
+           id="searchInput" oninput="onSearch(this.value)">
+  </div>
+  <div class="alphabet" id="alphabet"></div>
+  <div class="content-area" id="contentArea">
+    <div class="card" id="card">
+      <div class="mot" id="motDisplay"></div>
+      <div class="counter" id="counterDisplay"></div>
+      <div class="section-label">Définition</div>
+      <div class="definition" id="defDisplay"></div>
+      <div id="citBlock">
+        <div class="section-label">Citation</div>
+        <div class="citation" id="citDisplay"></div>
+      </div>
+    </div>
+    <div class="empty-msg" id="emptyMsg" style="display:none">Aucun mot trouvé.</div>
+  </div>
+  <div class="nav-bar">
+    <button class="nav-btn" id="prevBtn" onclick="navigate(-1)">← Précédent</button>
+    <button class="nav-btn" id="nextBtn" onclick="navigate(1)">Suivant →</button>
+  </div>
+  <div id="listOverlay" class="list-overlay hidden">
+    <div class="list-header">
+      <span class="list-title" id="listCount"></span>
+      <button class="list-close" onclick="toggleList()">✕</button>
+    </div>
+    <div class="list-body" id="listBody"></div>
+  </div>
+  <div class="status-bar" id="statusBar"></div>
+</div>
+
+<script>
+const BASE_NAME = "PIERRE LITTÉRATURE";
+const TABLE_NAME = "Voca français";
+const STORAGE_KEY = "lesmots_token";
+
+const FALLBACK = [["Abattant", "Pièce d'un meuble ou d'un siège que l'on peut abaisser et lever à volonté.", "La voisine de palier Irina battit le briquet deux fois de suite. Ses  joues se creusèrent. Son regard glissa vers l’abattant du vide-ordures sur le palier intermédiaire en évitant les yeux d’Ilya."], ["Absconses", "Obscur, mystérieux, difficile à pénétrer.", "Vingt revues parmi les plus absconses et les essayistes les mieux en vogue avaient beau prêcher que la philosophie ambiante s’orientait vers le refus, il me semblait que j’allais un peu loin."], ["accorte", "En parlant d'une disposition réglementaire Accommodant, souple.", "Par un genre de lâcheté, Ambroise fit les frais de la remémoration, en particulier ils se plurent à évoquer une femme de ménage, accorte, dont le frère de Constance s’était amouraché, allant jusqu’à tenter de l’embrasser"], ["Acteur de composition", "Se définissant comme un rôle où l'acteur ne se reconnaît pas, le rôle de composition désigne généralement un type de personnages éloignés du registre habituel d'un acteur.", "La Grande Énigme ? » répéta Juliette, songeuse. On avait l’impression que Godfrey était un acteur de composition."], ["Adultération", "Altérer la pureté originelle par le mélange d'éléments de moindre qualité.", "Ce modeste essai n’entend pas ajouter au nombre élevé d’interprétations, mais seulement attester de la métamorphose de la culture, au sens qu’elle avait de mon temps à l’école ou à l’université, en ce méli-mélo qui la remplace, une adultération qui semble jouir de l’approbation générale."], ["affidés", "En qui on peut avoir une confiance totale en raison de son attachement personnel. P. ext., péj. Qui se prête en agent sûr aux mauvais coups d'un grand personnage auquel il est attaché.", "Après les derniers tirs lundi, Washington avait fait savoir que l’Iran serait tenu « responsable des actions de ses affidés qui attaquent des Américains », mais souligné que ses forces éviteraient d’alimenter une « escalade »."], ["Aiguière", "Vase élégant avec anse et bec, pouvant affecter les formes les plus diverses, destiné à contenir de l'eau (parfumée ou non) pour l'ablution des doigts ou des mains généralement après les repas, de l'eau (tiède) pour la toilette, ou de l'eau (fraîche) pour boire, exceptionnellement du vin, du thé. Aiguière d'argent, d'or, de vermeil, etc. Synon. buire.", "Je veillerai qu’une aiguière, un bassin et un linge soient disposés à votre portée au tribunal de Gabbatha. Moi-même, le moment venu, je verserai l’eau sur vos mains"], ["amphitryon", "Personne chez laquelle ou aux frais de laquelle on dîne. Voilà l'amphitryon, notre amphitryon nous a bien régalés.", "Je baissai la tête et tendis l’oreille, mais notre amphitryon voulut garder secrète sa surprise"], ["Ancillaire", "Qui se rapporte, qui a trait aux servantes. Amours ancillaires. Relations galantes ayant pour objet des servantes.", "Mais il y avait pourtant un motif de crainte dans ce fait, en lui-même heureux, qu'aucune histoire gênante, aucune perturbation ancillaire n'avait, de mémoire d'homme, existé dans la bonne vieille demeure"], ["Antienne", "Refrain, propos que l'on ressasse.", "Le voilà qui reprend son antienne."], ["Aphorismes", "Proposition résumant à l'aide de mots peu nombreux, mais significatifs et faciles à mémoriser, l'essentiel d'une théorie, d'une doctrine, d'une question scientifique (en particulier médicale, politique, etc.) :\n1. Nous allons démontrer, par les propres aphorismes de l'économie politique et du droit...", "Il parle volontiers par aphorismes, ce qui lui donne parfois l’air d’un oracle."], ["Apories", "Contradiction insoluble dans un raisonnement.", "D’un autre côté, je finirai peut-être trop tôt. Me voilà à nouveau dans mes vieilles apories."], ["Apparié", "Rendre pareil. Mettre en harmonie. Apparier deux choses, apparier une chose à, avec une autre.", "Mais Abdel Hak portait un cartable pour ordinateur qui tranchait avec le côté vieillot de sa tenue qui, elle, se serait bien plutôt appariée avec un attaché-case de l’ancien temps."], ["Appétence", "Désir instinctif d'un objet, tendance à rechercher ce qui peut satisfaire les penchants naturels, surtout d'ordre physique. Appétence de bien-être, de boissons; appétence artistique, monastique, mystique, spirituelle.", "La connaissance des langues présupposait une ouverture vers les autres et une appétence pour les nouvelles expériences."], ["arantèles", "Toile d'araignée.", "Je voyais des arantèles de feu, des éclaboussures et des arabesques sur leurs gigantesques ailes écarlates, rousses et violettes\nJ"], ["Ardillon", "Pointe fixée sur la boucle d'une ceinture, d'un ceinturon ou d'une sangle, pour en assurer la fermeture en pénétrant dans un des trous de la courroie.", "Mais c’était un truc en nylon épais muni d’une forte boucle et d’un ardillon."], ["Atrabilaire", "Qui démontre de l’irascibilité, de la mauvaise humeur.", "Vivales se présenta le lendemain et la première chose que fit Melchor en entrant dans le parloir et en le voyant là, qui l’attendait, avec son visage d’atrabilaire, ses habits élimés, son air de charlatan de foire et sa patience absurde, fut de lui annoncer une décision irrévocable."], ["badinage", "Plaisanterie légère, divertissement puéril, jeu où se mêlent la fantaisie et la gaieté.", "On vivait sous le mode de la moquerie et du badinage."], ["Baliveau", "Longue perche fine employée pour la construction des échafaudages. Jeune arbre réservé dans la coupe des taillis pour qu'il puisse croître en futaie.", "Je la connaissais depuis longtemps. Je l'admirais, pardi! ce rejeton, ce baliveau de quinze ans. La vie tendait la peau, comme un merisier son écorce."], ["Baquet", "Récipient à bords bas, généralement de bois, servant à divers usages domestiques, artisanaux et industriels.", "Tout le jour, le barbier n’avait cessé son ouvrage, et les baquets à ciel ouvert n’avaient pas désempli. Ils étaient des beaux messieurs."], ["benoît", "Calme, tranquille. En parlant d'une pers. ou de son comportement : Comblé, satisfait.", "Un petit air benoît qui ne me trompe pas. « Je sais de quoi tu es capable », lui dis-je, avant de céder avec bonheur à la fatigue du voyage."], ["Bivouac", "Garde extraordinaire faite la nuit en plein air. Campement provisoire établi le plus souvent la nuit par un rassemblement de personnes en marche (troupes, expéditions sportives, scientifiques, etc.). Coucher, dormir au bivouac; installer son bivouac.", "Un bon bout de corde, des mousquetons, au cas où je devrais aider quelqu’un en difficulté. Une toile imperméable et une autre pour me réchauffer en cas de bivouac forcé. Je n’emporte ni à manger ni à boire."], ["Bocage", "Petit bois naturel caractérisé par des arbres peu élevés et clairsemés. Bocage frais, riant, sombre; un bocage de magnolias, de mûriers, d'oliviers", "Mais tracer dans les bocages est presque chose impossible. Je m’égarais dans les enclosures, donnais dans les murets et les herses de ronces"], ["Bonde", "Ouverture à la partie basse d'un étang, d'un réservoir par où l'eau s'écoule quand on retire la pièce de bois qui la bouche.", "Et puis le tourbillon de l’eau ensanglantée qui submerge la bonde, minute par minute, pour finalement s’y engouffrer."], ["Bouchardé", "Travailler la pierre ou le ciment frais à l'aide d'une boucharde*. Boucharder une dalle. Boucharde : Rouleau métallique présentant des aspérités, utilisé par les maçons pour pointiller en creux les surfaces de ciment ou d'asphalte.", "Ces petits tunnels creusés au bas des immeubles, étayés de colonnes de béton bouchardé, sont obscurs et sonores, ils puent la pisse."], ["Broc", "Récipient à anse, de taille variable, le  plus souvent en métal, avec un bec évasé, utilisé pour la boisson ou  pour transporter des liquides. Un broc d'étain, de faïence, de fer blanc, de zinc. Un énorme broc de grès tout ruisselant d'eau fraîche.", "il s’est réveillé avant que le feu ne se propageât aux draps et au bois de lit et il a réussi à éteindre les flammes avec l’eau du broc."], ["Brodequins", "Chaussure couvrant le pied et une partie de la jambe.", "nous n’avions pas de brodequins, la neige pénétrait dans nos chaussures et y fondait ; nos mains sans gants s’engourdissaient et se couvraient d’engelures."], ["bémolisées", "Marquer d'un ou plusieurs bémols, Bémoliser une note, un ton, la clef.", "Pourquoi d’emblée aller vers ce registre-là, ces camaïeux d’automne et de sous-bois, cette tonalité comme en retrait, pourquoi trouver que la subtilité est là, l’idée d’une chaleur au cœur du froid, des sensations bémolisées, une chance de différence ? Est-ce biologique, ou culturel ?"], ["Béotienne", "Par allusion à l'esprit des Béotiens, tel qu'il a été caractérisé par les Athéniens. Celui qui est lourd d'esprit, grossier, peu cultivé, indifférent à la production littéraire et artistique. Être un Béotien; avoir des goûts, des mœurs de Béotien.", "Mais ses notions d’ornithologie ne dépassaient pas le périmètre de Londres. Elle était une béotienne complète dès qu’il s’agissait de la faune."], ["caillebotis", "Treillis ou assemblage de rondins servant de plancher, en particulier dans les lieux humides.", "Quand je me suis avancée sur les lattes de bois du chemin de caillebotis, j’ai eu un vacillement"], ["Caillouteux", "Qui contient beaucoup de cailloux; qui est fait de cailloux. [En parlant d'une pers.] Qui est d'une rudesse désagréable.", "Nous gravîmes un large chemin caillouteux détrempé en nous éclaboussant et on nous fit entrer"], ["Caldarium", "Pièce des thermes où l'on pouvait prendre un bain d'eau chaude ou de vapeur.", "Il voulait sentir que ce caldarium étouffant était derrière lui, que le véritable été était là,"], ["Captieuse", "Qui tend à tromper, qui séduit par de belles, de fausses apparences. Argument, raisonnements captieux; questions captieuses.", "Les enfants qui sont conformistes et répugnent à la confusion des genres les préféraient de beaucoup à cette nursery captieuse qu’on leur avait aménagée pour certaines heures d’esclavage."], ["cauteleuse", "Qui manifeste une prudence mêlée de ruse.\nQui n'est pas franc, qui cache son jeu.", "la petite tribu venue du Caucase et qui s’était échouée sur les rives de l’Ienisseï ne se heurtait ni à la suspicion cauteleuse des bons citoyens, ni au dédain des habitants du centre-ville."], ["Chafouin", "Sournois, rusé. Un visage, un air chafouin; une figure, une mine chafouine.", "Mais il continuait de regarder Pachka, son visage chafouin qui aurait pu être celui d’un pickpocket vieillissant."], ["chapitrer", "Adresser des remontrances à quelqu'un.", "Ces gens n’ont pas de classe, ils ne sont ni riches ni élégants, mon chéri, le chapitrait-elle. Celui qui te convient c’est Aldaya, qui vient d’une famille bien."], ["Claies", "Treillis d'osier à claire-voie tendu sur un support en bois. Claie d'alfa, de branchages, de roseaux, de rotin; une cage aux claies de bois.", "en évitant de porter mes regards vers les hautes claies et les niches creusées dans la roche, retenant ma respiration comme je le ferais toujours en pénétrant dans un lieu inconnu et clos,"], ["Collationner", "Collation : Action de comparer des copies avec l'original afin de s'assurer de leur conformité avec celui-ci. Les  Clercs de la Vie Commune, aux Pays-Bas, s'occupaient de la collation  des originaux dans les bibliothèques, et du rétablissement du texte des  manuscrits", "De temps à autre, quand le travail était pressant, j’avais pris l’habitude d’aider moi-même au collationnement d’un texte court en faisant appel pour cette besogne au Dindon"], ["Coltiner", "Porter quelque chose de lourd, généralement sur l'épaule. Faire un travail fatigant, pénible ou inintéressant. Je me suis coltiné toute la correspondance.", "En silence, on coltina le bagage dans un escalier obscur."], ["Coltiner", "Être chargé d’une tâche fatigante, supporter quelqu’un ou quelque chose.", "Non. Tu n’as pas d’expérience de scientifique. Et si on interroge les dirigeants des Cartonneries Adell demain, mieux vaut que tu te coltines le rapport sur les affaires de la famille."], ["comminatoire", "Qui menace pour intimider.", "Le tramway ralentit encore et finit par s’arrêter tout à fait. Le conducteur fit sonner sa clochette et le contrôleur me lança un regard comminatoire."], ["Comminatoire", "Qui menace pour intimider : il n'est pas rigoureusement vrai que le Dieu de l'écriture accomplisse toujours ses desseins; saint Augustin reconnaît que Dieu change quelquefois ses conseils. La justice du Tout-Puissant, par rapport à l'homme, n'est souvent que comminatoire, la miséricorde éternelle marche avec l'éternelle justice. Chateaubriand", "lorsque je croyais voir, au fond de l’hypogée, dans cette partie où la solidité du roc semblait le disputer à l’étoffe du cauchemar, ma mère étendre en souriant sur eux une main comminatoire, en un geste qui me faisait comprendre que je n’avais rien à craindre d’eux, que nous pourrions un jour être ensemble, elle et moi,"], ["Compassé", "Qui est mesuré, étudié, retenu dans de strictes limites, qui bannit toute spontanéité, toute vivacité.", "Leur première conversation ne s’est certainement pas déroulée facilement. Leur première véritable salutation a dû être formelle et compassée de son côté à elle, plus méridionale et un peu plus fleurie de son côté à lui."], ["Componction", "Attitude de regret, d'humilité, de recueillement qui peut être affectée et ostentatoire. Un air de componction.", "J’attendis qu’il achève pour lui demander, avec une fausse componction et d’un air désintéressé, s’il savait à quoi le général destinait les revenus de ces antiquités."], ["concaténations", "Enchaînement nécessaire, lien logique, rapport de cause à effet. La concaténation des causes secondes (Besch. 1845). Ne lui demandez ni finesse ni observation : la concaténation du raisonnement lui suffit.", "Autant d’enceintes, sphères, membranes, dômes dont la durabilité dépend de leurs superpositions, de leurs concaténations."], ["Concussion", "Malversation d'un fonctionnaire qui ordonne de percevoir ou perçoit sciemment des fonds par abus de l'autorité que lui donne sa charge. Il est accusé, il est convaincu de concussion.", "On avait l’impression qu’en URSS seuls les Juifs volaient, se livraient à la concussion, faisaient preuve d’une indifférence criminelle envers les souffrances des malades, écrivaient des livres pervers et rédigés n’importe comment."], ["Cuculle", "Vêtement de laine grossière, à capuchon, porté par les religieux.", "Son bavardage fut interrompu par un moine en cuculle, de petite taille, pâle et défait, qui rejoignit le groupe."], ["Diapré", "Faire chatoyer, scintiller; donner une  certaine réverbération à (une surface), soit par un jeu de couleurs  vives et variées, soit par un jeu de lumières nuancées. Cette douce réverbération qui diaprait le plafond.", "Dans la lumière diaprée qui les séparait, elle lui apparut avec l’impalpable netteté d’un rêve."], ["dolent", "Qui souffre (physiquement et/ou moralement), de manière passive ou plaintive.", "Nahman croit entendre la voix du muezzin dans l’obscurité, au-delà de l’horizon ; un appel insistant, dolent, auquel répondra aussitôt un autre, depuis la caravane, et ainsi, en un instant, l’air se remplira d’une prière musulmane qui doit être une hymne et une louange, mais qui résonne plutôt comme une plainte."], ["Décavé", "Rare, fam. Amaigri, épuisé, décharné (par la fatigue, la faim, la maladie). Visage décavé.", "Un âne décavé l’accompagnait."], ["Déhousser", "Ôter la housse de.", "Il a déhoussé son PC, est passé à quatre pattes sous le bureau afin de le brancher sur secteur à l’aide d’un gros câble noir, une lanière de peau très blanche est apparue."], ["déjeté", "Écarter de sa position, de sa situation naturelle, en faisant subir une déviation.", "On découvrait comme les ruines d’un antique pavillon vert, noirci et déjeté, aux murs à claire-voie, mais encore couvert et où l’on pouvait s’abriter de la pluie."], ["Déplantoir", "Outil permettant de déplanter les végétaux de petite taille sans en briser les racines.", "J’ai apporté un sac-poubelle et un court déplantoir à griffes qui cliquette sur le siège arrière au moment où je tourne et m’engage sur la route cahoteuse du cimetière."], ["Déprécatoire", "Prière faite avec instance et soumission pour obtenir le pardon d'une faute et détourner un châtiment.", "Il les essuierait ensuite lentement, soigneusement, d’un geste solennel et déprécatoire."], ["Déréliction", "Solitude morale, en particulier par rapport à Dieu. Cas ou moment de solitude morale.", "Et voici que ce matin, il s’était réveillé avec un sentiment de déréliction tel qu’il lui semblait impossible qu’aucun être humain pût y survivre."], ["Dévoyé", "Qui s'est écarté du droit chemin; perverti.", ""], ["Empenné", "Munir, recouvrir de pennes, de plumes. Le vertébré étalant ou empennant ses membres.\n− P. compar. Deux femmes vêtues de pagnes étroits, et déployant comme une aile leur bras empenné", "Parmi les hautes herbes empennées."], ["Encalminés", "Pris par le calme (cf. calme1I), immobilisé par l'absence de vent ou à l'abri. Navire encalminé. C'est à bord d'un voilier encalminé, en plein océan; calme plat, ennui sans borne.", "Les deux navires encalminés sur une mer assoupie, je les prenais pour des fantômes marins."], ["Enclosure", "Parcelle de terrain enclose de haies ou de murs.L'église établie, voyant réduire ses dîmes à chaque enclosure réalisée, − on les rachetait alors une fois pour toutes.", "Mais tracer dans les bocages est presque chose impossible. Je m’égarais dans les enclosures, donnais dans les murets et les herses de ronces"], ["Engriser", "Devenir gris, terne.\n[L'hiver], la montagne s'adonne au silence blanc, la ville se resserre et s'engrise.— (Roger-Pol Droit. Dernières nouvelles des choses. Paris, Odile Jacob, 2003, page 134)", "il faisait froid dans la maison, et les fenêtres s’engrisaient dans le matin nouveau,"], ["ensuqué", "Régional (Provence)•familier : Assommé (de chaleur, de fatigue…).", "Je ne devais pas être le seul ensuqué puisque les participants convinrent que nous repoussions la séance d’astronomie proposée par Jean-Pierre."], ["Escarboucles", "Pierre précieuse, variété du grenat rouge foncé brillant d'un éclat vif. Briller, luire comme des escarboucles.", "La robe de Tryphéra était une mince étoffe glauque entièrement brochée d'iris à larges fleurs. Une escarboucle montée d'or la plissait en fuseau sur l'épaule gauche."], ["escarres", "Croûte noirâtre et dure qui se forme sur un revêtement cutané ou muqueux ayant subi une ulcération, une mortification. Escarre cutanée.", "Après quoi, il s’en alla d’un pas distrait vers la glace, releva un peu son foulard pour examiner les bleus et les escarres."], ["esclandre", "Comportement bruyant et scandaleux (de quelqu'un) à propos d'un incident fâcheux qu'on entend divulguer, de manière à nuire à son auteur. Faire, provoquer, redouter un esclandre; la crainte, la peur d'un esclandre.", "La musique des concepts scientifiques avait repris son rythme apaisant. Chacun souriait. On oubliait mon esclandre."], ["Estafilade", "Rayure, entaille allongée faite sur une surface. Coupure, entaille faite par un instrument tranchant, généralement au visage.", ""], ["Estran", "Zone maritime tantôt couverte et tantôt découverte par la marée.", "il est né dans les fjords de l’Est, à Neskaupstaður, et autrefois, il s’est retrouvé, presque assommé, sur l’estran."], ["Extranéité", "Qualité d'étranger. Le nombre toujours croissant des jeunes gens résidant en France, qui excipent de leur extranéité pour échapper à la loi du recrutement. Caractère de ce qui est étranger à quelque chose.", "On m’en donnera forcément un, un malheureux qui ne pourra pas refuser. Avec moi, il devra en faire le moins possible, je me chargerai moi-même de ma défense. J’ai tort de parler de défense : je me chargerai de mon extranéité."], ["Fibule", "Agrafe, le plus souvent en métal, servant à fixer les extrémités d'un vêtement. Fibule en bronze, en fer, en ivoire, en or; fibule étrusque, mérovingienne, romaine.", "Étreignant sa fibule comme s'il s'agissait d'un talisman, elle inspire profondément et, ployant l'échine, s'engage dans le tunnel."], ["Flapi", "Fam. Extrêmement fatigué, abattu. Enfin seul! six heures de marche et, pendant quatre heures, ce rôle corseté de prince du mal : je suis flapi", "Hôshimaru imaginait le visage flapi mais à la peau délicate et à l’expression raffinée, et le corps étendu sous le regard déférent de ses subordonnés"], ["Forfaiture", "Manquement grave à une parole donnée, à son devoir; trahison de la confiance d'autrui.", "Nous vivons l’époque des fausses icônes, des denrées périssables de l’esprit, de la forfaiture morale, en un mot, de l’aveuglement."], ["Galetas", "ARCHIT. Logement situé directement sous les toits et éclairé par une lucarne ou par un châssis à tabatière. P. ext. Logement misérable, sordide et manquant de confort.", "Sous la maison, il y a une cave pleine de choses à manger et, sous le toit, un galetas où Grand-Mère ne monte plus depuis que nous avons scié l’échelle et qu’elle s’est fait mal en tombant."], ["Gambits", "Sacrifice volontaire du pion de la reine ou du roi et du pion du fou du côté de la reine ou du roi afin de s'assurer une bonne position d'attaque.", "Elle était perspicace, et j’étais trop faible pour résister à ce genre de jeu — ces embuscades de l’esprit qui constituent les gambits d’ouverture d’un flirt."], ["Goulette", "Conduit ou couloir incliné qui sert au transport par pesanteur de différents matériaux (gravats, charbon, métal, liquide...).", "Paul glisse une capsule dans le percolateur, pose une jolie tasse italienne sous la goulette."], ["Grappillée", "Récolter, prendre par-ci, par-là, de façon parfois frauduleuse (des produits de la nature autres que du raisin ou toute autre chose).", "Seul le petit Bloch, à l’affût d’une notation grappillée, prit un crayon dans sa trousse."], ["Gravillonnée", "Couvrir de gravillons. Les  chaussées modernes sont pour la plupart recouvertes d'un enduit  d'asphalte. Cet enduit est répandu à chaud, gravillonné puis cylindré. Fin gravier.", "La lune était couchée et il faisait très noir. Bessie avait une lanterne dont la lumière brillait sur des marches mouillées et une allée gravillonnée que le récent dégel avait détrempée."], ["Hagiographie", "Biographie excessivement élogieuse. Régimes d'usurpation et de mensonge occupés à se constituer une hagiographie. (...) un martyr, un emblème, un chant de route, voilà le minimum indispensable pour cacher de viles origines sous la dorure fallacieuse de la légende", ""], ["Haptonomie", "(Médecine) Discipline permettant d’entrer en contact avec un patient grâce au toucher, aux sensations tactiles et non par la parole.", "Comme s’il cherchait à faire venir par haptonomie les récits qui circulent dans ce petit sac cabossé qu’on appelle l’occiput."], ["haquets", "Charrette étroite et longue, dépourvue de ridelles, et servant essentiellement au transport des tonneaux.", "Mercredi est jour de marché, les haquets de paysans chargés de sacs de graines, de cages à volailles et de divers produits agricoles s’y rendent."], ["Herse", "Grille composée de pièces de fer et de bois, terminée à la partie inférieure par de fortes pointes, qui s'abaissait et se relevait au moyen d'un contre-poids et d'un treuil pour défendre l'entrée des fortifications, des châteaux-forts.Abattre, baisser, lever, remonter, faire/laisser tomber la herse; herse sarrasine.", "Mais tracer dans les bocages est presque chose impossible. Je m’égarais dans les enclosures, donnais dans les murets et les herses de ronces"], ["Hiérarque", "Personnage important, haut placé dans une hiérarchie.", "Ainsi, de même que les personnages du roman de Roth s’interrogeaient sur les actions du Tartare dont la formidable indifférence était la garantie de tout succès, les hiérarques du Kremlin, et ceux qui les entouraient, allaient à la chasse du moindre indice susceptible de révéler la pensée de Baranov et, à travers celle-ci, les intentions du Tsar."], ["Hiératiques", "Qui a un caractère de majesté sévère, d'immobilité ou de gravité, qui semble imposé par un rite ou une tradition.", "Et cette espèce de passivité royale, je dirais presque de vulnérabilité, que l’on trouve chez ces hauts personnages hiératiques chez qui chaque geste est étudié."], ["Hors sol", "1. Se dit  d'un mode d'élevage où l'approvisionnement alimentaire des animaux ne  provient pas, pour l'essentiel, de l'exploitation elle-même.\n2. (Uniquement  adjectif invariable.) Se dit de quelqu'un, d'un groupe qui semblent  être complètement déconnectés des réalités et des contraintes  (financières, particulièrement) de la vie quotidienne : Des technocrates hors-sol. (On écrit aussi hors sol.)", "J’en ai le tournis. Le discours hors sol d’Anna est pourtant ce qui se fait de plus raisonnable chez le zombie, de plus structuré"], ["Huche", "Grand coffre de bois rectangulaire, à couvercle plat, servant notamment à ranger les provisions, le linge, les vêtements.", "Puis elle distingue peu à peu les contours d’une armoire, d’une huche foncée, d’une chaise."], ["Hypogée", "Qui se développe au-dessous de la surface du sol, dans la terre, dans les grottes ou les eaux souterraines.", "Je me tenais là, debout dans ce qui me semblait, été comme hiver, une tiédeur d’hypogée, depuis que ma mère m’avait – en me faisant jurer, je ne sais pourquoi, de n’en parler à personne – raconté son récent voyage en Egypte, dans la Vallée des Rois, me révélant ce mot d’« hypogée » qui me parut dès lors (sans doute à cause de son apparence féminine) bien moins funèbre que la sonore extension du mot « cave » en celui de « caveau » ou de « tombe » en « tombeau » (le mot de « charrette » me paraissant même préférable à celui de « tombereau », lourde voiture avec laquelle on allait épandre le fumier et, pensais-je, porter les morts au cimetière, la nuit), et j’imaginais qu’en m’aventurant dans ces lieux souterrains je marchais sur les pas de ma mère pour me retrouver non pas dans une cave de haute Corrèze mais en un tombeau royal, chantant doucement pour vaincre l’espèce de peur donnée par le sentiment de violer sinon une sépulture du moins l’intimité maternelle, mais finissant par l’appeler, cette mère qui n’était jamais là mais ailleurs, très loin, dans un tombeau de la Vallée des Rois où elle finirait bien, si je me tenais coi, par se retourner vers moi comme une reine d’Egypte,"], ["Hébétude", "Engourdissement ou effondrement des facultés intellectuelles.\n\nÉtat d'abrutissement intellectuel total à la suite d'un choc émotif ou en rapport avec une confusion mentale.", "Il y avait donc entre elle et moi une autre médiation que les cigarettes et les hébétudes fabuleuses que me donnaient les bois où elle apparaissait, une autre monnaie que ces rencontres truquées, furieuses, courtoises ; c’était cet enfant."], ["imposte", "Pièce de menuiserie, comportant ou non une partie vitrée, placée dans la partie supérieure d'une baie de porte ou de fenêtre au-dessus des battants.", "Une main qui semblait nous faire signe mais qui, en réalité, poussait le battant d’une imposte…"], ["in petto", "Intérieurement, à part soi.", "Cyrille se récite, in petto, des vers de Rimbaud et d’Apollinaire"], ["Lactescente", "Qui ressemble à du lait. Sérum, suc lactescent.", "La lumière tombait. L’eau restait lactescente parmi les ombres."], ["lapidarium", "Un musée lapidaire est un musée dont les collections sont principalement constituées de pierres, par exemple d'éléments architecturaux sculptés.", "En descendant, Mme Drużbacka remarque un lapidarium de part et d’autre de l’escalier, il lui faut s’arrêter à chaque pierre pour en lire l’inscription."], ["Lichettes", "Petit morceau de nourriture. Ne pas avoir une lichette de pain, ni une goutte de vin dans le corps (Zola, Assommoir,1877, p. 775).Il mangeait le lard sur le pain, à la paysanne, une lichette contre son pouce pour éviter de le graisser.", "La religieuse plaçait dans une assiette l’œuf et le boudin, étalait sur une tranche de pain grillé, bruyamment, des lichettes de margarine tirée d’un grand pot."], ["Liseré", "Raie généralement étroite bordant un ruban, un mouchoir, une étoffe p. ex., et qui est d'une autre couleur que le fond. Bande étroite qui borde quelque chose, généralement en tranchant sur l'ensemble, sur le fond.", "Elle passe son temps à bouder dans les appartements qui lui ont été assignés et regarde les liserés incandescents des nuages au crépuscule."], ["Marmonnements", "Dire à voix basse et de façon confuse, murmurer entre ses dents.", "Elster émettait, sans s’adresser à moi, quelques marmonnements où il était question de l’imprévisibilité de sa fille."], ["Marquoir", "Rendre reconnaissable qqc.2/qqn2(parmi  un ou plusieurs autres analogues, au moyen d'un signe, d'une marque  matérielle, dans le but de l'identifier, le retrouver, le classer).\n\nInscrire, enregistrer (les points qu'on gagne durant une partie/un match).", "e marqueur chinois restait avec ennui appuyé contre le mur, le masque figé de son visage se détachant, tout pâle, sous le marquoir d’acajou ; la somnolente lassitude de l’heure tardive et le bourdonnement monotone de l’inintelligible flot de paroles déversé par le Blanc."], ["Matutinal", "Qui appartient au matin.", "Il ne trouva point Monsieur Gripenberg et dès lors ce fut fini pour lui des paresses matutinales."], ["Moirer", "Donner à une étoffe l'apprêt de la moire. Moirer des rubans, des popelines (Ac. 1935).\nB. − P. anal.\nLittér. Donner l'aspect ondé, changeant de la moire. Un bouillon couleur d'acajou, moiré à sa surface d'ondes mordorées.", "Les vitrines, faites de petits carreaux, moirent étrangement les marchandises de reflets verdâtres."], ["Moirures", "Aspect, effets chatoyants d'une étoffe moirée. Ondoiement, chatoiement.", "ils avaient des reflets nacrés, comme en ont parfois sous un soleil radieux les flaques d’eau éclaboussées d’essence, à cette différence que leur nacre avait plus de noblesse que des moirures de carburant."], ["Mordoré", "Qui est d'un brun chaud à reflets dorés.1. [En parlant d'une chose] Cuir, drap mordoré; feuillage mordoré; frondaisons, montagnes mordorées. Sur le sable ardent (...) les élytres mordorés des scarabées sèment des morceaux de métal.", "Du vermillon, du mordoré et une tache de blanc au cœur de laquelle se nichait un soupçon de noir"], ["Munificence", "Disposition qui porte à donner largement; grandeur dans la générosité.", "Que, si jamais il fermait la main, tous ces humains admiratifs mourraient de faim. Sa munificence les avait dépravés."], ["murette", "Petit mur bas. Le muret de la patinoire.\nMURET, subst. masc.,", "L’izba elle-même avec ses pontées racornies, ils l’isolèrent par une murette provisoire de voliges. Ils laissèrent telles quelles les fentes du mur et tout disait que démolisseurs et bâtisseurs font deux et qu’ils ne pensaient pas que Matriona ferait long feu."], ["Musette", "Sac de toile souvent porté en bandoulière, servant à divers usages, notamment au transport des provisions. Musette de toile; musette de fantassin, de soldat, d'ouvrier, d'écolier; fouiller, mettre son repas dans sa musette; boucler sa musette.", "Dans une vieille musette, soigneusement enveloppés dans du papier de soie et du papier bulle, il transportait avec lui un choix d’objets de taille modeste qu’il avait récoltés au cours de ses voyages."], ["Musoir", "Extrémité, généralement arrondie, d'une digue, d'une jetée ou d'un môle, faisant une avancée dans la mer.", "La longue muraille noire qui marque l’entrée du port, le phare, le musoir, et mes pieds se sont mis à trembler sous la chaise de fer."], ["Mâchicoulis", "Galerie à encorbellement établie dans le  haut d'un ouvrage de fortification, percée de meurtrières à sa base dans  un but défensif (observation de l'ennemi) et offensif (envoi sur  l'attaquant de projectiles et de matières brûlantes). La meurtrière elle-même.", "...et jusque sur le sommet d’une vieille tour à mâchicoulis qui me donnait le vertige"], ["mâtiné", "Qui est mêlé avec quelque chose qui en compromet la pureté.", "Un effroi mâtiné d’émotion s’empare de Nahman à la vue de cette étrange vieille, il tâtonne sur la porte derrière lui, cherche la clenche"], ["Mémento", "Marque ou note destinée à rappeler quelque chose à la mémoire. J'ai mis un mémento dans mon portefeuille. Notice où se trouve résumé l'essentiel d'une chose que l'on ne doit pas oublier.", "Gerber glissa une main dans sa poche et tâta la clochette, en guise de mémento."], ["Méplat", "Qui présente un faible relief sans déformer les volumes représentés. Bas-relief méplat; sculpture méplate.", "Cependant, comme ses doigts en effleurent les bords, elle constate de larges méplats dépourvus de toute aspérité."], ["nabot", "Personne de très petite taille et mal conformée. Synon. avorton.", "Pourquoi une femme aussi altière s’est-elle choisi pareil nabot ? Sans doute afin de renforcer la position de sa famille, pourtant l’une des plus puissantes de la région ; or, cela se fait par la politique."], ["Natter", "Natter les murailles d'une chambre, le plancher d'un cabinet (Ac. 1835).\n− P. métaph., emploi pronom. Saint-Séverin  le ravissait, l'aidait mieux que les autres à se suggérer, certains  jours, une indéfinissable impression d'allégresse et de pitié,  quelquefois même, alors qu'il songeait à la voirie de ses sens, à se  natter l'âme de regrets et d'effroi.", "Cet homme accompli consentait à s'abaisser au niveau d'une jeune fille, prenait la peine de causer avec elle, non pas en la nattant de compliments ridicules, mais en faisant appel à son intelligence."], ["nitescents", "Lumineux, éclatant.", "Leur démarche paraissait éthérée, tels des remous de nuages colorés, leurs visages diaphanes restaient impassibles, et seuls leurs cils nitescents frémissaient d’exaltation."], ["Objurgations", "Paroles pressantes par lesquelles on essaie de dissuader quelqu'un d'agir comme il a l'intention de le faire. Céder aux objurgations.", "Oui, toi par tes objurgations, tes mises en garde… tu le fais surgir… tu m’y plonges…"], ["Oxymore", "Figure de style qui consiste à allier deux mots de sens contradictoires.", "Je me demande quelquefois si « intelligence artificielle » ne serait pas un oxymore.\n\nJ.-C. C. : Ou un pléonasme, bientôt ?\n\nOxymore : Figure de style qui consiste à allier deux mots de sens contradictoires.\n\nPléonasme : Terme ou expression qui ajoute une répétition (consciente ou inconsciente) à ce qui a été énoncé."], ["palanche", "Pièce de bois légèrement incurvée, placée sur l'épaule, pour porter deux fardeaux ou deux seaux accrochés à chacune de ses extrémités.", "Leur étal astucieusement plié est posé sur leurs épaules telle une palanche, qui deviendra dans un instant une table couverte de tissus multicolores, de jouets en bois, d’œufs achetés dans les villages au quart de leur prix."], ["Palissadé", "Entourer, fermer un terrain au moyen d'une palissade de bois ou de verdure.\n\nSynon. de palisser.Le coiffeur, monté sur une échelle double, avait l'air de palissader une charmille (Jouy, Hermite, t.4, 1813, p.277).Le  vieillard (...) s'occupait, monté sur une chaise, à palissader, d'une  main tremblante, quelques capucines, mêlées de clématites, qui montaient  en grimpant le long du treillage de sa fenêtre (Dumas père, Monte-Cristo, t.1, 1846, p.15).", "mon attention disponible trouva rapidement un objet plus attrayant dans le spectacle d’un petit rouge-gorge affamé, venu pépier sur les petites branches du cerisier défeuillé, palissadé sur le mur près de la fenêtre."], ["Panégyriques", "Éloge exagéré, emphatique. Faire le panégyrique de qqn ou de qqc.", "les panégyriques ne m’influenceront pas ; je jugerai par moi-même."], ["Papelards", "Papier manuscrit ou imprimé; souvent au plur., papiers officiels, documents d'identité que l'on porte sur soi.", "Il a fait de la place sur son bureau, les tas de papelards ont pris de la hauteur dans les angles, puis il a ouvert une chemise cartonnée dont il a sorti des photos."], ["Parangon", "Le modèle, le représentant typique de.\nParangon de vertu.", "Le modèle, le représentant typique de. Parangon de vertu."], ["Passer ses nerfs", "L’expression « passer ses nerfs » signifie évacuer sa colère, sa frustration ou son stress, souvent de manière impulsive ou excessive. Cela peut se faire en criant, en tapant sur quelque chose, en s’énervant sur une personne ou un objet, ou même en pratiquant une activité physique intense pour se calmer.", "Melchor, qui repense au tatouage de la sergente et se demande si Blai essaie simplement de passer ses nerfs, s’arme de patience et l’écoute pester, hors de lui, contre le sous-inspecteur Gomà, contre la sergente Pires et contre sa déveine."], ["Piédouche", "Petit piédestal circulaire ou carré, servant de support à un buste, un vase, une statuette, etc.", "Il versa une concoction à base de gin dans deux gobelets sur piédouche victoriens."], ["Pleur", "Action de pleurer, écoulement de larmes. Comme Adamas avait le pleur facile et s'attendrissait naïvement pour son propre compte.", "Les seuls bruits étaient le chuintement du vent qui agitait le feuillage des arbres, le pleur plaintif de la girouette en fer rouillé sur la cheminée"], ["pontées", "Ensemble des marchandises arrimées sur le pont.\nQui est arrimé sur le pont. Fûts en pontée facilement accessibles.", "L’izba elle-même avec ses pontées racornies, ils l’isolèrent par une murette provisoire de voliges. Ils laissèrent telles quelles les fentes du mur et tout disait que démolisseurs et bâtisseurs font deux et qu’ils ne pensaient pas que Matriona ferait long feu."], ["Potelet", "Pièce de charpente, petit poteau.", "Puis, quand ils eurent fini, ils commencèrent de se retirer, et Sergueïtch vit alors deux potelets de bois plantés sur la bosse oblongue de la sépulture : un à la tête et l’autre aux pieds du défunt."], ["Prognathe", "Dont la mâchoire est très allongée vers l'avant.", "Les arcades sourcilières formant un bourrelet saillant et frangé de sourcils épais, sombres, les joues creuses, le nez large, la mâchoire prognathe, la bouche ensevelie dans une barbe de trois jours, les cheveux poivre et sel, mi-longs."], ["Prométhéen", "Caractérisé par le désir de se surpasser, le goût de l'effort et des grandes entreprises, la foi dans la grandeur humaine.", "Personne ne voulait avoir affaire à la police navale. Cependant, aucun des trois n’avait envie de faire connaissance avec le sac prométhéen, bourré de capotes anglaises et de flacons de belladone.\n\nFigure héritée du « transmetteur du feu », Prométhée est surtout connu pour avoir dérobé le feu sacré de l'Olympe pour en faire don aux humains. Courroucé par cet acte déloyal, Zeus le condamne à être attaché à un rocher sur le mont Caucase, son foie dévoré par l'Aigle du Caucase chaque jour, et repoussant la nuit."], ["prosodie", "Prononciation correcte et régulière des mots selon l'accent et la quantité des syllabes.", "La prosodie de sa voix a été reconstituée par un ordinateur. Marilyn est là et elle est absente. Fantôme surgi par la grâce de la technologie."], ["pulsatile", "Animé de battements liés aux contractions cardiaques.", "Après avoir grandi dans la banlieue d’une ville communiste – Bucarest, qui est à ses yeux le « musée de la mélancolie et de la ruine de toute chose », mais aussi un organisme vivant, coloré, pulsatile."], ["purpurines", "De couleur pourpre (Substance colorante d'un rouge vif et soutenu, à l'origine tirée d'un coquillage, le murex) ou voisine de la pourpre.", "Des ailes, des ailes, des ailes ! Comment transmettrai-je leurs galbes et leurs nuances ? Toutes étaient puissantes et délicates – rousses, purpurines, d’un bleu profond, d’un noir velouté, une poussière ardente poudrait les extrémités arrondies de leurs plumes recourbées."], ["pusillanime", "Qui est timide, qui craint le risque, les responsabilités; qui manque d'audace, de courage, de fermeté.", "Fiodor Pavlovitch, de caractère très ferme « dans certaines choses de la vie » , suivant son expression, était, à son propre étonnement, pusillanime dans quelques autres."], ["ramonées", "Débarrasser de la suie qui y est déposée, l'intérieur d'un conduit de cheminée, d'un appareil, d'un tuyau, par raclage ou par un autre moyen.", "Cela doit faire longtemps que les cheminées n’ont pas été ramonées."], ["Raucité", "Caractère de ce qui est rauque. La respiration est toujours bruyante, sifflante; la toux a un peu perdu de sa raucité", "me proposant, après la causerie que j’avais donnée à la Sorbonne où on m’avait invité à parler de mon travail, non pas la page de garde d’un livre où apposer une dédicace maladroite ou trop engageante mais la légère raucité de sa voix où l’accent du haut Limousin se faisait entendre comme l’eau qui sourd des collines, au printemps, sous la dernière neige."], ["ravaudage", "Raccommoder à l'aiguille, rapiécer, repriser de vieux vêtements. Ravauder des chaussettes.", "grâce à quoi elles se calment, non sans renifler encore un peu, puis reprennent leur travail, qui le ravaudage, qui la transformation des plumes d’oie en duvet, leurs mains ne doivent pas rester inactives."], ["Ravelins", "Ouvrage extérieur composé de deux faces faisant un angle saillant et servant à couvrir une courtine ou un fort.", "Il est vrai que, pour moi, avec sa ceinture de murailles médiévales et de ravelins."], ["Rebiquer", "Se dresser, se retrousser. Cheveux qui rebiquent; col, pointe qui rebique.", "Annie l’avait vue tenter de coiffer ses cheveux en arrière, quelques mèches rebelles rebiquaient sur sa tête."], ["recrûs", "Ensemble de rejets et drageons se manifestant après qu'un taillis a été nettoyé.\n\nDrageons : Jeune pousse qui sort du sol à une distance plus ou moins grande soit des tiges, soit des racines et qui, détachée et replantée, peut servir à la reproduction.", "Le rempart se noyait sous des herbes folles, des hauts recrûs d’orties et des buissons anarchiques."], ["regimber", "Résister inutilement, refuser d'obéir.", "Mais après avoir trop crûment étalé sa joie, force lui fut de regimber."], ["Rehausseur", "Dispositif qui surélève un enfant assis sur la  banquette d'une voiture afin qu'il soit correctement protégé par une  ceinture de sécurité.", ""], ["Renâclements", "Reniflement bruyant d'un animal ou d'une personne.\n\nTémoigner de la répugnance, de la mauvaise volonté (devant une obligation désagréable ou une chose qui provoque le dégoût).", "Mais les monstrueux renâclements de la locomotive absorbent tous les sons."], ["Resquilleur", "Se faufiler dans un  spectacle, dans un moyen de transport, dans une file d'attente, sans  attendre son tour ou sans payer sa place. S'il  faut faire queue pour payer les impôts, pour obtenir (...) une carte de  sucre, ou un dîner dans le wagon-restaurant, chacun prend son rang et  malheur à qui essaie de resquiller (Maurois,Journal,1946, p. 68).\nB. − Empl. trans. Resquiller qqc.Obtenir quelque chose sans y avoir droit, sans payer. Resquiller une place de cinéma.", "Il monta le perron avec elle et, pris de la culpabilité du resquilleur, pénétra dans le vestibule caverneux d’une maison qui, pour parler comme un agent immobilier, nécessitait un sérieux rafraîchissement."], ["Resserre", "Endroit où l'on met à l'abri, où l'on range certaines choses (provisions, outils).", "Elle ouvrit le frigo, puis elle ouvrit la porte de la resserre, y fit son choix."], ["Rets", "Artifice, ruse. Le  fait qu'un seul chef de bureau français, à l'aide de trois dossiers,  d'un apéritif (...), arriva à contrebattre le travail de notre plus  grand espion (...), te prouve qu'il s'agit là d'un art bien matériel et  grossier. Mais, jetés sur ces deux cents étrangers qui nous entourent,  je soupçonne des rets autrement subtils.", "Elles ne choisissaient les langues et la littérature à la faculté que pour user de la soie des livres et de l’esprit romano-germanique afin de broder d’argent les rets de leurs charmes féminins."], ["Riper", "Gratter une pierre avec la ripe. Riper une sculpture, une corniche, une façade (Jossier 1881).\n− En partic. Enlever ce qui se trouve à la surface d'une pierre de taille, d'un ouvrage de pierre en grattant avec la ripe. Riper un enduit. À mesure qu'une inscription était transcrite (...), on ripait l'inscription (Du Camp,Nil, 1854, p. 256).", "La tôle de l’outil ripait bruyamment sur la croûte inférieure de neige durcie, réduite en miettes puis damée à nouveau par les lourdes bottines du maître de maison"], ["Rostre", "Éperon qui armait la proue des navires de guerre pour aider à l'abordage. Une proue munie du rostre. ARCHIT. Ornement en forme d'éperon, de proue de navire antique.", ""], ["Rébus", "Devinette graphique mêlant lettres, chiffres, dessins, dont la solution est une phrase, plus rarement un mot, produit par la dénomination, directe ou homonymique, de ces éléments. Composer, déchiffrer, deviner un rébus.", "Il tire du plaisir même des plus triviales occasions qui mettent ses talents en jeu. Il raffole des énigmes, des rébus, des hiéroglyphes; il déploie dans chacune des solutions une puissance de perspicacité qui, dans l'opinion vulgaire, prend un caractère surnaturel. Les résultats, habilement déduits par l'âme même et l'essence de sa méthode, ont réellement tout l'air d'une intuition."], ["Rédimer", "Racheter une obligation par le versement d'une contribution. Racheter par son sacrifice le genre humain.", "Pas seulement d’ailleurs au genre humain. Un Dieu ne pourrait restreindre le bénéfice du rachat aux seuls habitants de la terre. Il devait également rédimer les races multiples qui, selon les pythagoriciens ou peut-être Démétrius de Lampsaque, vivaient sur les innombrables planètes, depuis l’origine des temps,"], ["sabir", "Langue mixte, généralement à usage commercial, née du contact de communautés linguistiques différentes. Les sabirs sont des langues d'appoint, ayant une structure grammaticale mal caractérisée et un lexique pauvre, limité aux besoins qui les ont fait naître et qui assurent leur survie.", "En bas, des paquets de cigarettes bariolés, qui portent des noms dans ce sabir international de magazine qui sert également pour les noms d’hôtels, sont des ornières de velours bleu."], ["Scolie", "Note critique. Note philologique ou historique due à un commentateur ancien, servant à l'interprétation d'un texte de l'Antiquité.", "Et ajouter une scolie bien sentie du genre “on se demande si la médiocrité de votre revue est la cause ou la conséquence de votre incommensurable connerie”"], ["Sellette", "Petit siège bas, en bois, sur lequel on faisait asseoir l'accusé passible d'une peine afflictive, durant le réquisitoire et son dernier interrogatoire immédiatement avant le prononcé de la sentence. Le lieutenant criminel commanda aux archers de le conduire le condamné sur la sellette.", "Il sursauta quand une sellette de laveur de vitres grinça en descendant contre le mur de la cour intérieure."], ["Sertissages", "Opération qui consiste à sertir une pièce précieuse.Sertissage d'un diamant, d'une pierre sur une bague.Il se réservait (...) la quête aux petites réparations... Pour entretenir l'atelier en attendant que la mode reprenne... (...). Des amis des meilleures époques qui voulaient pas le laisser crounir (...) lui passaient des sertissages.", "Peu de maisons valaient les siennes pour les sertissages délicats."], ["Sicaire", "Tueur à gages. Soudoyer des sicaires. Dans l'Antiquité hébraïque, nationaliste zélote qui pratiquait le terrorisme.", "Il avait commencé à me fixer en silence, je revois sa gueule de sicaire en chaussettes Burlington, le nez aquilin, le menton carré, les cheveux blond filasse."], ["Siglé", "Suite de lettres initiales constituant l'abréviation de plusieurs termes formant une unité de dénomination fréquemment employée. Les écoles nationales d'enseignement technique. Il paraît indispensable d'apporter quelques précisions à propos de ces établissements que l'on désigne d'ailleurs fréquemment par le sigle « E.N.E.T. »", "Juliette prit une cigarette dans le paquet siglé et Clarissa l’alluma avec son briquet – en or, bien entendu. « Et voilà, dit-elle en riant. C’est parti. »"], ["silentiaire", "Religieux, religieuse qui par règle observe un silence monacal. Personne encline à garder le silence, qui ne parle pas ou qui parle peu.", "Car on se serait fait un scrupule d’imposer formellement la règle commune à un aussi grand jeûneur et silentiaire, qui priait jour et nuit, s’endormant même à genoux."], ["soleillaient", "S'exposer au soleil.\n\nSe manifester avec éclat. Peu d'hommes, comme Voltaire et Chateaubriand, peuvent voir, eussent dit nos pères, soleiller leur gloire de leur vivant.", "Des futons soleillaient ici ou là aux vérandas des logements de fonction sur l’arrière du campus."], ["Sophisme", "Argument, raisonnement qui, partant de prémisses vraies, ou considérées comme telles, et obéissant aux règles de la logique, aboutit à une conclusion inadmissible.", "Je ne dirais pas que cela n’avait pas l’apparence d’un sophisme, mais mon cœur semblait comprendre la vérité de cela et me dictait un silence plein de tact, auquel elle répondait par une chaleur…\n\nArgument, raisonnement qui, partant de prémisses vraies, ou considérées comme telles, et obéissant aux règles de la logique, aboutit à une conclusion inadmissible."], ["Souillarde", "(Savonnier) Baquet pour recevoir les soudes lessivées.", "et puis, dans un coin, sous un fenestrou en forme de meurtrière, un évier jouxtant une souillarde à la place de laquelle, bien des années plus tard, Berthe-Dieu ferait installer une douche dont ni les plâtres ni la porte ne furent posés et qui ne servit jamais,\n\nMa vie parmi les ombres"], ["Squameux", "Qui présente une quantité abondante de squames. Dermatose squameuse. Leurs mains et leurs pieds sont souvent hideusement déformés; la paume des mains devient alors comme spongieuse, et le dos squameux.", "Pénétra dans une sorte de cour obscure bordée d’une rangée de maisons délabrées faites de briques grossières recouvertes d’un plâtre squameux.\n\nSquame : Lamelle, lambeau épidermique qui se détache de la peau."], ["Stase", "Lenteur ou arrêt de la circulation sanguine ou de l'écoulement d'un liquide ou d'une matière organique. Stase intestinale, papillaire, pulmonaire. Le cerveau, auquel l'excitation fait défaut, reste oppressé par la stase sanguine.", "Trouvant cependant, dans le contexte fragile et frémissant de chaque baiser, l’occasion d’une sorte de stase douloureuse — comme de l’eau froide sur une foulure."], ["suborneur", "(Personne) qui suborne quelqu'un, qui détourne quelqu'un de son devoir.", "Minable, vu que je l’ai toujours considéré comme un vil suborneur."], ["Superfluités", "Caractère de ce qui est superflu; abondance excessive et inutile. Éviter la superfluité des paroles dans un discours.", "Il trouva moyen, par une économie rigoureuse, de subvenir aux nécessités de la vie, sans s’inquiéter autrement des superfluités."], ["surfilée", "Exécuter un surfil sur (une étoffe). Surfiler une couture. Couture lâche et à points espacés exécutée de gauche à droite sur les bords du tissu, le long d'une couture, pour éviter l'effilochage.", "Il ressent un frisson d’excitation à l’idée que c’est de sa tête que provient tout ce qu’il aperçoit : l’obscurité surfilée par les pointes acérées des étoiles au-dessus de Rohatyn."], ["Syllogisme", "Raisonnement déductif formé de trois propositions, deux prémisses (la majeure et la mineure) et une conclusion, tel que la conclusion est déduite du rapprochement de la majeure et de la mineure.", "Notre amour, écrit-il ailleurs, beaucoup plus tard, ressemblait à un syllogisme auquel manquaient les prémisses : je veux dire le respect."], ["Syllogismes", "Raisonnement déductif rigoureux se fondant sur les rapports d'inclusion et d'exclusion des propositions sans qu'aucune proposition étrangère soit sous-entendue.", "Pilate ne se reprocha donc pas outre mesure d’avoir, même s’il ne dormait pas tout à fait, ourdi tant de vides syllogismes pour obtenir de se considérer comme le complice secret de sa glorieuse victime, et presque comme la victime véritable d’une décision cosmique."], ["Sébile", "Petit récipient que présentent les mendiants ou les bonimenteurs pour recevoir de l'argent. Petit récipient rond et creux en bois ou en terre, en forme de coupe peu profonde et servant à divers usages.", "Mais… Il s’agissait des exilés qui ne possédaient plus rien et ceux qui avaient un titre de noblesse s’y accrochaient tels des mendiants à leur sébile."], ["Séide", "Personne qui manifeste un dévouement aveugle et fanatique à l'égard d'un maître, d'un chef, d'un parti, d'une secte.", "Les journaux commençaient à parler d’un illuminé délirant : Adolf Hitler. Et parmi ses séides les plus fanatiques, ils citaient un instituteur qui s’appelait Heinrich Himmler."], ["Sénescent", "Qui est atteint par les phénomènes de sénescence liés à l'âge plus ou moins avancé du sujet.", "Les aspirations accumulées de tout un pays, immergé depuis des décennies dans la sénescente torpeur communiste, convergeaient ici."], ["Tapuscrit", "Un tapuscrit est un document rédigé à l'aide d'une machine à écrire ou d'un ordinateur.\nOrigine du mot\nLe mot « tapuscrit » vient du mot « manuscrit » où on a remplacé « manu » (latin pour « main ») par le néologisme « tapu » pour indiquer que le document a été « tapé » sur un clavier plutôt qu'écrit à la main.\nEn littérature et dans l'édition,  le terme indique une notion d'original, de création, comme c'est le cas  d'un manuscrit, qui précède l'impression et la publication d'un  ouvrage.", ""], ["Tonnelle", "Petite construction, le plus souvent  circulaire, à sommet en voûte, faite d'un treillage le long duquel on  fait grimper des plantes afin de former un abri ombragé.", "Sergueïtch avait alors déjà bâti une tonnelle autour de la couchette. Si légère et pliable qu’on pouvait la monter comme la démonter en une heure"], ["tropes", "Figure entraînant, pour un mot ou une expression, un changement ou un détournement de sens.", "Les histoires de ce genre ont leurs traditions et leurs tropes, me dis-je."], ["Tuteurées", "Munir d'un tuteur. Tuteurer des hampes de fraisiers, des rosiers grimpants.", "La pluie tomba comme elle n’était jamais tombée. Pendant des jours et des nuits, en formant des torrents qui emportèrent les rangées d’ignames qu’il avait si soigneusement tuteurées."], ["Vade-mecum", "Variante de vadémécum, manuel de poche. Objet à usage personnel que l’on garde avec soi.", "Quelque chose qui n’avait pas de nom ou qui en avait beaucoup, un vade-mecum vital ou philosophique, un livre oracle ou sapiential, un objet de réflexion à explorer tel un kaléidoscope infiniment intelligent, un miroir et une hache."], ["Vantail", "Battant d'une porte ou d'une fenêtre. Croisée  à un vantail; porte à un vantail, à deux vantaux; commode à vantaux;  vantaux d'un bahut, d'une armoire; vantail orné, vitré; vantail en bois  plein; frapper au vantail; pousser le vantail. Chacune des parties d'un triptyque ou d'un polyptyque qui peut se rabattre sur la partie centrale.", "Les basses suintaient par les portes du club et, quand les vantaux s’ouvraient, s’en échappaient des rires noyés dans la musique."], ["Venelle", "Petite rue étroite.", "Il s’efforçait de respirer le moins possible, bien qu’instinctivement il eut envie de prendre de grandes goulées d’air pour lutter contre l’impression qu’il avait de suffoquer dans ces venelles grouillantes."], ["Vibrionner", "fam. S'agiter sans cesse.", "Les derniers grillons dans l’herbe vibrionnent et soupirent."], ["Visionnage", "Action de visionner un film, des photos, une émission, etc.", "Une scène qu’il se rappelait d’un autre jour de la semaine, ou peut-être seulement d’hier, impossible de distinguer les jours et les visionnages."], ["voliges", "Mince latte de bois blanc sur laquelle sont fixées les ardoises ou les tuiles d'un toit.", "L’izba elle-même avec ses pontées racornies, ils l’isolèrent par une murette provisoire de voliges. Ils laissèrent telles quelles les fentes du mur et tout disait que démolisseurs et bâtisseurs font deux et qu’ils ne pensaient pas que Matriona ferait long feu."], ["Vulpine", "Qui évoque le renard.", "En ratissant les feuilles orange et jaunes aussi fines que du papier, je sors une dent, pointue et vulpine."], ["À charge de revanche", "L’expression \"À charge de revanche\" signifie qu’une action ou un service est offert maintenant, mais avec l’attente implicite ou explicite que la personne qui en bénéficie rendra la pareille plus tard. En d’autres mots, c’est une façon de dire : \"Je te le fais cette fois, mais tu me le rendras quand tu pourras.\"", "Ne t’en fais pas. Tu ne le regretteras pas, je te le promets. Et il ajoute, débordant de reconnaissance : À charge de revanche."], ["Ébarbé", "Enlever, à l'aide d'un grattoir, les barbes. Couper le bord des feuilles de façon à régulariser les tranches.", "Et d’autres qui fabriquent des outils, assez sophistiqués, pour aller chercher les termites dans leurs trous, et les manger. Ils ont deux sortes de bâtons pour cela, dont l’un est ébarbé à une extrémité, pour que les termites y adhèrent plus nombreux. Et certains partent même en chasse en emportant sur leurs épaules les deux bâtons, pareils à des chasseurs expérimentés."], ["ébaubi", "Rendre ébaubi, surprendre. Ta faconde m'ébaubit. Montrer une très vive surprise.", "Pour finir, Mme Drużbacka aperçoit devant elle un ecclésiastique mince et plus tout jeune, aux cheveux complètement gris, vêtu d’un manteau qui laisse à désirer, avec un sac à l’épaule, et qui la regarde, les yeux exorbités, complètement ébaubi."], ["écrêtaient", "Écrêter une route : La rendre moins bombée en abaissant la partie du milieu.", "Tandis que certains reposaient à l’ombre des acacias, d’autres cueillaient le chardon, écrêtaient les buissons, tendaient le museau jusqu’aux branchages."], ["Élation", "Orgueil naïf; noblesse exaltée du sentiment.", "La perspective des succès militaires de von Rundstedt, après tant de désastres, donnait à Himmler un sentiment d’élation enivrante."], ["Épigone", "Successeur (souvent un peu original) dans un parti, une école littéraire ou philosophique.\n\nCondottières : Chef de mercenaires ou de partisans dans l'Italie du Moyen Âge et de la Renaissance. Aventurier.", "ces épigones d’Alexandre ou ces condottières de la Renaissance, qui attendaient toujours l’heure d’intervenir dans les soubresauts de l’Histoire à la tête de leurs mercenaires."], ["Étamé", "Recouvrir d'une matière en couche mince ou donner une couleur semblable à celle de l'étain.", "La petite Laura grimpait sur le toit-terrasse pour apercevoir au loin le miroir étamé du lac, comme disait sa tante Virginia, la grande lectrice."], ["Étréci", "Rendre plus étroit.\nSynon. usuel rétrécir.", "Le ciel était tendu entre les bords des falaises, il était étréci et bas, c’était très étrange, le ciel juste l"], ["Éventaire", "Étalage extérieur d'un magasin, exposition de produits à vendre sur la voie publique.", "Des mains assez fines posées sur le grand éventaire de plastique sous quoi étaient les briquets. Yvonne le regardait."]];
+
+let apiToken = null;
+let allEntries = [];
+let filtered = [];
+let currentIndex = 0;
+let filterLetter = null;
+let baseInfo = null;
+let touchStartX = null;
+
+function getHeaders() { return { Authorization: "Bearer " + apiToken }; }
+
+// --- SCREENS ---
+function showScreen(id) {
+  ["setup","loading","app"].forEach(s => document.getElementById(s).style.display = "none");
+  document.getElementById(id).style.display = id === "app" ? "flex" : "flex";
+  if (id === "setup") document.getElementById("setup").style.display = "flex";
+  if (id === "loading") document.getElementById("loading").style.display = "flex";
+}
+
+// --- TOKEN ---
+async function saveToken() {
+  const val = document.getElementById("tokenInput").value.trim();
+  if (!val) return;
+  document.getElementById("tokenError").textContent = "";
+  document.getElementById("tokenBtn").disabled = true;
+  document.getElementById("tokenBtn").textContent = "Vérification…";
+  apiToken = val;
+  try {
+    const res = await fetch("https://api.airtable.com/v0/meta/bases", { headers: getHeaders() });
+    if (!res.ok) throw new Error("Token invalide");
+    localStorage.setItem(STORAGE_KEY, val);
+    loadData();
+  } catch(e) {
+    document.getElementById("tokenError").textContent = "Token invalide. Vérifie et réessaie.";
+    document.getElementById("tokenBtn").disabled = false;
+    document.getElementById("tokenBtn").textContent = "Connexion";
+    apiToken = null;
+  }
+}
+
+function resetToken() {
+  localStorage.removeItem(STORAGE_KEY);
+  apiToken = null;
+  baseInfo = null;
+  showScreen("setup");
+}
+
+// --- API ---
+async function findBase() {
+  const res = await fetch("https://api.airtable.com/v0/meta/bases", { headers: getHeaders() });
+  if (!res.ok) throw new Error("API " + res.status);
+  const data = await res.json();
+  const base = data.bases.find(b => b.name === BASE_NAME);
+  if (!base) throw new Error("Base not found");
+  const tRes = await fetch("https://api.airtable.com/v0/meta/bases/" + base.id + "/tables", { headers: getHeaders() });
+  if (!tRes.ok) throw new Error("Tables " + tRes.status);
+  const tData = await tRes.json();
+  const table = tData.tables.find(t => t.name === TABLE_NAME);
+  if (!table) throw new Error("Table not found");
+  return { baseId: base.id, tableId: table.id };
+}
+
+async function fetchAll(baseId, tableId) {
+  let all = [], offset = null;
+  do {
+    let url = "https://api.airtable.com/v0/" + baseId + "/" + tableId + "?pageSize=100";
+    if (offset) url += "&offset=" + offset;
+    const res = await fetch(url, { headers: getHeaders() });
+    if (!res.ok) throw new Error("Fetch " + res.status);
+    const data = await res.json();
+    data.records.forEach(rec => {
+      const f = rec.fields;
+      if (f["Mot"]) all.push({
+        mot: (f["Mot"] || "").trim(),
+        definition: (f["Définition"] || "").trim(),
+        citation: (f["Citations"] || "").trim()
+      });
+    });
+    offset = data.offset || null;
+  } while (offset);
+  all.sort((a, b) => a.mot.toLowerCase().localeCompare(b.mot.toLowerCase(), "fr"));
+  return all;
+}
+
+function useFallback() {
+  return FALLBACK.map(([m,d,c]) => ({ mot:m, definition:d, citation:c }));
+}
+
+// --- LOAD ---
+async function loadData() {
+  showScreen("loading");
+  document.getElementById("loadingStatus").textContent = "Connexion…";
+  try {
+    if (!baseInfo) {
+      document.getElementById("loadingStatus").textContent = "Recherche de la base…";
+      baseInfo = await findBase();
+    }
+    document.getElementById("loadingStatus").textContent = "Chargement des mots…";
+    allEntries = await fetchAll(baseInfo.baseId, baseInfo.tableId);
+    setStatus(allEntries.length + " mots · Airtable");
+  } catch(e) {
+    console.error(e);
+    if (e.message.includes("API 401") || e.message.includes("API 403")) {
+      resetToken();
+      return;
+    }
+    allEntries = useFallback();
+    setStatus("Données locales (" + allEntries.length + " mots)");
+  }
+  currentIndex = 0;
+  filterLetter = null;
+  if (document.getElementById("searchInput")) document.getElementById("searchInput").value = "";
+  applyFilter();
+  buildAlphabet();
+  showScreen("app");
+}
+
+// --- UI ---
+function setStatus(t) { document.getElementById("statusBar").textContent = t; }
+
+function buildAlphabet() {
+  const letters = [...new Set(allEntries.map(e =>
+    e.mot[0].toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").charAt(0)
+  ))].sort();
+  document.getElementById("alphabet").innerHTML = letters.map(l =>
+    '<button class="letter-btn" data-letter="' + l + '" onclick="clickLetter(\'' + l + '\')">' + l + '</button>'
+  ).join("");
+}
+
+function updateAlphabetUI() {
+  document.querySelectorAll(".letter-btn").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.letter === filterLetter);
+  });
+}
+
+function applyFilter() {
+  const q = (document.getElementById("searchInput").value || "").toLowerCase().trim();
+  if (q) {
+    filtered = allEntries.filter(e =>
+      e.mot.toLowerCase().includes(q) || e.definition.toLowerCase().includes(q)
+    );
+  } else if (filterLetter) {
+    filtered = allEntries.filter(e => {
+      const f = e.mot[0].toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").charAt(0);
+      return f === filterLetter;
+    });
+  } else {
+    filtered = [...allEntries];
+  }
+  currentIndex = 0;
+  render();
+}
+
+function render() {
+  const card = document.getElementById("card");
+  const empty = document.getElementById("emptyMsg");
+  const prev = document.getElementById("prevBtn");
+  const next = document.getElementById("nextBtn");
+  if (filtered.length === 0) {
+    card.style.display = "none"; empty.style.display = "block";
+    prev.classList.add("disabled"); next.classList.add("disabled");
+    return;
+  }
+  card.style.display = "block"; empty.style.display = "none";
+  const e = filtered[currentIndex];
+  document.getElementById("motDisplay").textContent = e.mot;
+  document.getElementById("counterDisplay").textContent = (currentIndex + 1) + " / " + filtered.length;
+  document.getElementById("defDisplay").textContent = e.definition;
+  const citBlock = document.getElementById("citBlock");
+  if (e.citation) {
+    citBlock.style.display = "block";
+    document.getElementById("citDisplay").textContent = "\u00ab\u00a0" + e.citation + "\u00a0\u00bb";
+  } else { citBlock.style.display = "none"; }
+  prev.classList.toggle("disabled", currentIndex === 0);
+  next.classList.toggle("disabled", currentIndex >= filtered.length - 1);
+  card.style.animation = "none"; card.offsetHeight; card.style.animation = "fadeSlide 0.3s ease-out";
+  document.getElementById("contentArea").scrollTop = 0;
+}
+
+// --- ACTIONS ---
+function navigate(dir) {
+  const n = currentIndex + dir;
+  if (n >= 0 && n < filtered.length) { currentIndex = n; render(); }
+}
+function onSearch(val) { filterLetter = null; updateAlphabetUI(); applyFilter(); }
+function clickLetter(l) {
+  filterLetter = (filterLetter === l) ? null : l;
+  document.getElementById("searchInput").value = "";
+  updateAlphabetUI(); applyFilter();
+}
+function randomWord() {
+  document.getElementById("searchInput").value = "";
+  filterLetter = null; updateAlphabetUI();
+  filtered = [...allEntries];
+  currentIndex = Math.floor(Math.random() * filtered.length);
+  render(); closeList();
+}
+async function doReload() { await loadData(); }
+function toggleList() {
+  const ol = document.getElementById("listOverlay");
+  if (!ol.classList.contains("hidden")) { closeList(); return; }
+  ol.classList.remove("hidden");
+  document.getElementById("listCount").textContent = filtered.length + " mots";
+  document.getElementById("listBody").innerHTML = filtered.map((e, i) =>
+    '<div class="list-item" onclick="selectFromList(' + i + ')">' +
+    '<div class="list-item-mot">' + esc(e.mot) + '</div>' +
+    '<div class="list-item-def">' + esc(e.definition.substring(0,80)) + (e.definition.length > 80 ? "\u2026" : "") + '</div></div>'
+  ).join("");
+}
+function closeList() { document.getElementById("listOverlay").classList.add("hidden"); }
+function selectFromList(i) { currentIndex = i; render(); closeList(); }
+function esc(s) { const d = document.createElement("div"); d.textContent = s; return d.innerHTML; }
+
+// --- SWIPE ---
+document.addEventListener("DOMContentLoaded", () => {
+  const area = document.getElementById("contentArea");
+  area.addEventListener("touchstart", e => { touchStartX = e.touches[0].clientX; });
+  area.addEventListener("touchend", e => {
+    if (touchStartX === null) return;
+    const diff = e.changedTouches[0].clientX - touchStartX;
+    if (Math.abs(diff) > 60) navigate(diff > 0 ? -1 : 1);
+    touchStartX = null;
+  });
+});
+
+// --- INIT ---
+(function() {
+  const stored = localStorage.getItem(STORAGE_KEY);
+  if (stored) {
+    apiToken = stored;
+    loadData();
+  } else {
+    showScreen("setup");
+  }
+})();
+</script>
+</body>
+</html>
